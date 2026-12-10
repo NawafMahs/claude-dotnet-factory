@@ -9,6 +9,8 @@ flowchart LR
     U[Nawaf] -->|task / ticket| MS[Main Claude Code session<br/>= orchestrator]
     MS -->|stage skills| ST[investigate · plan · build · verify · review · deliver · remember]
     ST -->|wide search| INV[investigator agent]
+    MS -->|ticket link| TR[ticket-reader agent<br/>Haiku]
+    ST -->|before the gate| SIM[simplifier agent<br/>Sonnet / Opus]
     ST -->|routed, parallel| REV[code · db · security · ui reviewers]
     ST -->|deterministic| SC[job.mjs · gate.mjs · route.mjs]
     MS -->|✋ plan approval<br/>✋ delivery approval| U
@@ -31,7 +33,7 @@ flowchart TB
             GT[gate.mjs]
             RT[route.mjs + config/routing.json]
             SK1[skills: factory, discover, investigate,<br/>plan, build, verify, review, deliver, remember, dashboard]
-            AG1[agents: investigator, code-reviewer,<br/>db-reviewer, security-reviewer]
+            AG1[agents: ticket-reader, investigator, simplifier,<br/>code-reviewer, db-reviewer, security-reviewer]
         end
         subgraph UF["ui-factory plugin"]
             SK2[skills: ui-factory, ui-discover,<br/>ui-build, ui-verify]
@@ -138,6 +140,8 @@ flowchart LR
     RT --> U[ui-reviewer — views/styles/scripts]
     C & D & S & U --> V{all PASS?}
     V -- no --> FIX[build: fix findings only] --> G
+    FIX -.same problem again.-> ESC[investigator on Opus] -.-> FIX
+    FIX -.cap reached.-> ASK{✋ ask the user}
     V -- yes --> OK[ready for ✋ delivery]
 ```
 

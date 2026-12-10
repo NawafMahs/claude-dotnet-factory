@@ -9,11 +9,12 @@
 //   Prints exactly one line: GATE: PASS|FAIL|NO-CHECKS ...  Exit 0 = PASS, 1 = FAIL, 3 = not configured.
 //   With --job, writes .factory/jobs/<id>/checks.md (first line = verdict) and checks.log.
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { changedFiles, git, gitRoot, jobScope, matchesAny, readJson } from './lib.mjs';
 
 const TAIL = 60;
+const MAX_FAILS = 3; // consecutive gate failures in one job before the loop must stop
 
 function arg(name) {
   const i = process.argv.indexOf(name);
@@ -77,7 +78,10 @@ function main() {
     writeFileSync(join(dir, 'checks.md'), md);
     appendFileSync(join(dir, 'checks.log'), `\n===== ${new Date().toISOString()} ${verdict}\n` + results.map((r) => `----- ${r.name}: ${r.run}\n${r.out}`).join('\n'));
   }
-  console.log(summaryLine);
+  const log = jobId ? readFileSync(join(root, '.factory', 'jobs', jobId, 'checks.log'), 'utf8') : '';
+  const history = log.match(/^===== \S+ (PASS|FAIL)$/gm) || [];
+  const fails = history.length - 1 - history.map((l) => l.endsWith('PASS')).lastIndexOf(true);
+  console.log(summaryLine + (fails >= MAX_FAILS ? ` · LOOP LIMIT: ${fails} failures in a row, stop and ask the user` : ''));
   process.exit(pass ? 0 : 1);
 }
 

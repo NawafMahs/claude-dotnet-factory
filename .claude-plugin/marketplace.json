@@ -5,7 +5,7 @@
   },
   "metadata": {
     "description": "Personal software engineering factory for enterprise .NET work and the UIs on top of it.",
-    "version": "0.1.0"
+    "version": "0.3.0"
   },
   "plugins": [
     {

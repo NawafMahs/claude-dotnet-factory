@@ -2,10 +2,10 @@
   "$comment": "Which reviewers a change gets, decided from the diff. A repo can extend this with .factory/routing.json (same shape; its rules are appended).",
   "always": ["code-reviewer"],
   "models": {
-    "$comment": "Model per reviewer by job risk. Opus only where a miss is expensive.",
-    "low":    { "default": "sonnet", "security-reviewer": "sonnet" },
-    "medium": { "default": "sonnet", "security-reviewer": "opus" },
-    "high":   { "default": "sonnet", "code-reviewer": "opus", "security-reviewer": "opus" }
+    "$comment": "Model per reviewer by job risk. Sonnet saves tokens; Opus where a miss is expensive.",
+    "low":    { "default": "sonnet" },
+    "medium": { "default": "sonnet", "code-reviewer": "opus", "security-reviewer": "opus" },
+    "high":   { "default": "opus", "ui-reviewer": "sonnet" }
   },
   "rules": [
     {

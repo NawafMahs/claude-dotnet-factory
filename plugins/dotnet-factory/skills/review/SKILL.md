@@ -14,7 +14,7 @@ Independence is the point: reviewers are fresh agents that judge the diff agains
    `node "${CLAUDE_PLUGIN_ROOT}/scripts/route.mjs" --job <id> [--add <reviewer>]`
    It prints three lines: `ROUTE:` (who), `MODELS:` (which model each runs on, from the job's risk) and `BASE:` (the job's start commit, so only this job's changes are reviewed — not the whole branch, not the user's own uncommitted files).
    Outside a job, pass `--base origin/<target> --risk <level>`; reviewers then write to a folder you create under `.factory/reviews/<yyyymmdd-hhmm>/` (run the gate there first so `checks.md` lists the changed files).
-2. Spawn every routed reviewer **in one message** (parallel), `subagent_type` = `dotnet-factory:<reviewer>` (or `ui-factory:ui-reviewer` for `ui-reviewer`), and **`model` = the value from `MODELS:`** (Opus only where the table says so). If an agent type is not installed, say so and continue with the others. Keep the prompt to this:
+2. Spawn every routed reviewer **in one message** (parallel), `subagent_type` = `dotnet-factory:<reviewer>` (or `ui-factory:ui-reviewer` for `ui-reviewer`), and **`model` = the value from `MODELS:`** (from `config/routing.json`). If an agent type is not installed, say so and continue with the others. Keep the prompt to this:
 
    ```
    Review folder: <abs folder>. Repo: <abs repo root>. Base: <BASE ref>. Round: <n>.

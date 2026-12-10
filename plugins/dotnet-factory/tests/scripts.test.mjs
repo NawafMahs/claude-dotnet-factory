@@ -180,7 +180,7 @@ test('route: models follow risk', () => {
   writeFileSync(join(dir, 'src', 'Service.cs'), 'class S { [AllowAnonymous] void M() {} }\n');
   const models = (risk) => node('route.mjs', ['--risk', risk], dir).stdout.split('\n').find((l) => l.startsWith('MODELS:'));
   assert.equal(models('low'), 'MODELS: code-reviewer=sonnet, security-reviewer=sonnet');
-  assert.equal(models('medium'), 'MODELS: code-reviewer=sonnet, security-reviewer=opus');
+  assert.equal(models('medium'), 'MODELS: code-reviewer=opus, security-reviewer=opus');
   assert.equal(models('high'), 'MODELS: code-reviewer=opus, security-reviewer=opus');
   rmSync(dir, { recursive: true, force: true });
 });
@@ -210,5 +210,22 @@ test('route: reviewers follow the diff; --add appends; job status tracks reviews
   assert.match(node('job.mjs', ['status', id], dir).stdout, /changes-requested/);
   writeFileSync(join(jd, 'review-ui.md'), 'VERDICT: PASS');
   assert.match(node('job.mjs', ['status', id], dir).stdout, / reviewed /);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('gate: three failures in a row hit the loop limit, a pass resets it', () => {
+  const { dir } = repo();
+  node('job.mjs', ['init'], dir);
+  const checks = (code) => writeFileSync(join(dir, '.factory', 'checks.json'), JSON.stringify({ base_branch: 'main', checks: [{ name: 'c', run: `"${process.execPath}" -e "process.exit(${code})"` }] }));
+  checks(1);
+  const id = node('job.mjs', ['new', 'loop job'], dir).stdout.trim();
+  const gate = () => node('gate.mjs', ['--job', id], dir).stdout;
+  assert.doesNotMatch(gate(), /LOOP LIMIT/);
+  assert.doesNotMatch(gate(), /LOOP LIMIT/);
+  assert.match(gate(), /LOOP LIMIT: 3 failures/);
+  checks(0);
+  assert.doesNotMatch(gate(), /LOOP LIMIT/);
+  checks(1);
+  assert.doesNotMatch(gate(), /LOOP LIMIT/);
   rmSync(dir, { recursive: true, force: true });
 });

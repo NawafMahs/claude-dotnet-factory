@@ -44,6 +44,8 @@ flowchart LR
 
 Two human checkpoints, before code is written and before anything is pushed. Every stage writes its output to `.factory/jobs/<id>/`, so each job leaves an audit trail.
 
+Every loop is bounded: three rounds, a root-cause pass on Opus when a problem survives a fix, then it stops and asks. Findings from the simplify pass go back into the same loop.
+
 Small fixes take a **light track**: build, gate, then a single review.
 
 ## Routed, independent review
@@ -57,7 +59,19 @@ Small fixes take a **light track**: build, gate, then a single review.
 | `security-reviewer` | auth / JWT, roles and permissions, payments, uploads, middleware, config |
 | `ui-reviewer` | views, styles, client scripts: design-system fit, RTL/LTR, accessibility, states |
 
-Reviewers run on a smaller model by default. The larger model is used only for high-risk changes (`config/routing.json`).
+Models are picked by the job each agent does:
+
+| Work | Agent | Low risk | Medium | High |
+|---|---|---|---|---|
+| Read tickets and comments | `ticket-reader` | Haiku | Haiku | Haiku |
+| Wide code search | `investigator` | Sonnet | Sonnet | Sonnet |
+| Simplify before the gate (not on small fixes) | `simplifier` | Sonnet | Sonnet | Opus |
+| Code review | `code-reviewer` | Sonnet | Opus | Opus |
+| Security review | `security-reviewer` | Sonnet | Opus | Opus |
+| Database review | `db-reviewer` | Sonnet | Sonnet | Opus |
+| UI review | `ui-reviewer` | Sonnet | Sonnet | Sonnet |
+
+Reviewer models live in `config/routing.json`.
 
 ## Guardrails (always on)
 
@@ -128,7 +142,7 @@ jobs/<id>/        task, context, plan, build, checks, route, reviews, delivery
 plugins/
   dotnet-factory/
     skills/      factory · discover · investigate · plan · build · verify · review · deliver · remember · dashboard
-    agents/      investigator · code-reviewer · db-reviewer · security-reviewer
+    agents/      ticket-reader · investigator · simplifier · code-reviewer · db-reviewer · security-reviewer
     scripts/     job · gate · route · guard · session-context · dashboard   (Node, no dependencies)
     hooks/       SessionStart + PreToolUse
     config/      routing.json

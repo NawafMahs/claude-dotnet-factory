@@ -38,6 +38,8 @@ If the user just asks for a quick edit without invoking the factory, don't pull 
 
 Risk: rate `low | medium | high`. High = touches money, permissions/approvals, workflow state transitions, migrations, shared contracts (API DTOs other apps consume), or data deletion. High risk never uses the small-fix track.
 
+If the task is a ticket or MR/PR **link or id**, don't read it yourself: spawn `dotnet-factory:ticket-reader` (Haiku) and classify from its report. Text the user pasted needs no agent.
+
 If the task is too vague to plan, ask the user **one** question before creating anything.
 
 ## 2. Job folder
@@ -63,11 +65,21 @@ Run each stage skill in order. After each, report one line: `<id>: <stage> → <
 2. **plan** skill → `plan.md` with first line `PLAN: DRAFT`.
    **✋ Checkpoint 1.** Show the user the plan's Summary, scope (files), acceptance criteria and risks. Wait for an explicit yes. On yes, change the first line to `PLAN: APPROVED` (only you, only after the yes). On changes, revise and ask again. On the small-fix track, skip this checkpoint unless the change grew beyond the small-fix limits.
 3. **build** skill → code changes + `build.md` (`STATUS: READY | BLOCKED`). BLOCKED → stop and tell the user why.
+Then, on the bug and feature tracks, spawn `dotnet-factory:simplifier` (Sonnet; pass `model: opus` when risk is high) with the job folder, repo root and base ref, so the gate and reviewers judge the simplified code. It runs **once** per job. `SIMPLIFY: FINDINGS` in `simplify.md` → fix in build the ones inside the plan's scope; list the rest for the user at checkpoint 2.
 4. **verify** skill → runs the gate → `checks.md`. FAIL → back to build with the log (max 3 build rounds, then stop and ask the user). NO-CHECKS → tell the user and run discover's checks step; never skip silently.
 5. **review** skill → `route.mjs` picks reviewers from the diff. Use `--add` only for risk the file names and added lines don't reveal (e.g. a permission check inside a generic helper → `--add security-reviewer`). Reviewers run in parallel and each writes `review-<lens>.md`. Any `VERDICT: CHANGES` → build fixes **only the findings**, re-gate, re-review only the lenses that asked for changes. Max 3 rounds.
 6. **✋ Checkpoint 2.** Report: what changed (files), gate result, review verdicts, anything not verified. Ask whether to deliver. Commit/push/MR only on an explicit yes.
 7. **deliver** skill → commit, push, MR/PR through the repo's own delivery skill → `delivery.md`.
-8. **remember** skill → if the job taught something non-obvious about the repo (a business rule, a trap, a place where logic lives), record it. Most jobs add nothing; that is fine.
+8. **remember** skill → if the job taught something non-obvious about the repo (a business rule, a trap, a place where logic lives), record it. A real review finding that a repo rule would have prevented is worth recording. Most jobs add nothing; that is fine.
+   Then suggest a fresh session (`/clear`) for the next ticket: old context costs tokens, and the job files keep the state.
+
+## Loops: cap, escalate, fall back
+
+Gate failures and `VERDICT: CHANGES` both go back to build, then forward again.
+
+- **Cap:** 3 rounds each. The gate prints `LOOP LIMIT` after 3 failures in a row.
+- **Escalate:** when the same failure or finding survives one fix, spawn `dotnet-factory:investigator` with `model: opus` to find the root cause before the next attempt. Don't guess twice.
+- **Fall back:** if it survives that too, or the cap is reached, stop. Show the user what passes, what is still open, and what you tried. Never weaken a check or drop a finding to leave the loop.
 
 ## Status and resume
 
@@ -78,7 +90,7 @@ Run each stage skill in order. After each, report one line: `<id>: <stage> → <
 
 - You never write `PLAN: APPROVED`, commit, push or open an MR without the user's explicit yes in this conversation.
 - You never edit `checks.md`, `route.md` or a review file yourself. Scripts and reviewers own them.
-- Don't spawn agents to "role-play" a specialist the task doesn't need. Agents exist for context isolation (investigator) and independent judgment (reviewers).
+- Don't spawn agents to "role-play" a specialist the task doesn't need. Agents exist for context isolation (investigator, ticket-reader), a quality pass (simplifier) and independent judgment (reviewers).
 - If a stage reveals the task is different from what was classified (e.g. the "bug" is a missing feature, or risk is higher), stop, say so, and re-classify with the user.
 - Keep the user informed in Arabic, **one short line per transition**; never restate a stage file in chat — point to it. Stage files are in English and short: Summary bullets + only the sections that have content.
 - Pass agents paths, not content: a prompt is a header line (folder, repo, base, round), never pasted diffs or plans.
