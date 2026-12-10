@@ -5,7 +5,7 @@
 ![Claude Code](https://img.shields.io/badge/Claude%20Code-plugins-D97757)
 ![.NET](https://img.shields.io/badge/.NET-8%E2%80%9310-512BD4)
 ![Node](https://img.shields.io/badge/Node.js-%E2%89%A518-339933)
-![Tests](https://img.shields.io/badge/tests-22%20passing-2EA44F)
+![Tests](https://img.shields.io/badge/tests-23%20passing-2EA44F)
 ![Dependencies](https://img.shields.io/badge/npm%20dependencies-0-blue)
 
 Two Claude Code plugins, `dotnet-factory` for ASP.NET Core back ends and `ui-factory` for the UIs on top of them. I built it and use it daily on production government systems.
